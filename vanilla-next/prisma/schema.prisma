@@ -1,0 +1,43 @@
+// Esquema de la base de datos del Sistema de Producción de Vainilla.
+// SQLite + Prisma 7 (generador ESM `prisma-client` con driver adapter).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Una corrida de producción (ciclo completo de curado).
+/// SQLite no soporta enums, por eso `status` es String:
+/// "RUNNING" | "STOPPED" | "COMPLETED".
+model Run {
+  id         String           @id @default(cuid())
+  startedAt  DateTime         @default(now())
+  finishedAt DateTime?
+  status     String           @default("RUNNING")
+  telemetry  TelemetryEntry[]
+  createdAt  DateTime         @default(now())
+}
+
+/// Registro de telemetría / evento emitido por el controlador.
+/// `level` es String: "INFO" | "WARNING" | "ERROR" | "SUCCESS".
+model TelemetryEntry {
+  id           String   @id @default(cuid())
+  timestamp    DateTime
+  level        String
+  phase        String
+  message      String
+  interiorTemp Float
+  exteriorTemp Float
+  humidity     Float
+  heaterStatus Boolean
+  runId        String?
+  run          Run?     @relation(fields: [runId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([runId])
+  @@index([timestamp])
+}
